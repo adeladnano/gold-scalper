@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0d1117">
+  <meta name="description" content="Gold Scalper - تطبيق scalping لـ XAUUSD">
+  <title>Gold Scalper</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="app-container">
+    <header class="app-header">
+      <div class="header-title">
+        <span class="header-icon">🪙</span>
+        <h1>Gold Scalper</h1>
+      </div>
+      <div class="header-actions">
+        <span id="connection-status" class="status-dot status-offline" title="غير متصل"></span>
+        <button id="btn-refresh" class="btn-icon" title="تحديث">⟳</button>
+        <button id="btn-settings" class="btn-icon" title="الإعدادات">⚙</button>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <!-- Price ticker -->
+      <section class="ticker-card">
+        <div class="ticker-symbol">XAU/USD</div>
+        <div id="ticker-price" class="ticker-price">--.--</div>
+        <div id="ticker-change" class="ticker-change">--</div>
+        <div id="ticker-time" class="ticker-time">--:--:--</div>
+      </section>
+
+      <!-- Timeframes mini table -->
+      <section class="card">
+        <h2 class="card-title">الأطر الزمنية</h2>
+        <table class="compact-table" id="timeframes-table">
+          <thead>
+            <tr>
+              <th>الإطار</th>
+              <th>الآخر</th>
+              <th>MACD</th>
+              <th>RSI</th>
+              <th>الاتجاه</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr id="tf-m15">
+              <td>م15</td><td class="tf-close">--</td><td class="tf-macd">--</td><td class="tf-rsi">--</td><td class="tf-trend">--</td>
+            </tr>
+            <tr id="tf-m5">
+              <td>م5</td><td class="tf-close">--</td><td class="tf-macd">--</td><td class="tf-rsi">--</td><td class="tf-trend">--</td>
+            </tr>
+            <tr id="tf-m1">
+              <td>م1</td><td class="tf-close">--</td><td class="tf-macd">--</td><td class="tf-rsi">--</td><td class="tf-trend">--</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- Decision card -->
+      <section class="card decision-card" id="decision-card">
+        <h2 class="card-title">بطاقة القرار</h2>
+        <div id="decision-content" class="decision-content">
+          <div class="empty-state">
+            <span class="empty-icon">📊</span>
+            <p>اضغط زر التحديث لجلب البيانات وتحليل السوق</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Settings panel (hidden by default) -->
+      <section class="card settings-card hidden" id="settings-panel">
+        <h2 class="card-title">الإعدادات</h2>
+        <div class="form-group">
+          <label for="setting-api-key">مفتاح API (Twelve Data)</label>
+          <input type="password" id="setting-api-key" placeholder="أدخل مفتاح API" autocomplete="off">
+          <small>احصل على مفتاح مجاني من twelvedata.com</small>
+        </div>
+        <div class="form-group">
+          <label for="setting-balance">رصيد الحساب (USD)</label>
+          <input type="number" id="setting-balance" placeholder="10000" min="0" step="100">
+        </div>
+        <div class="form-group">
+          <label for="setting-risk">نسبة المخاطرة (%)</label>
+          <input type="number" id="setting-risk" placeholder="2" min="0.1" max="10" step="0.1" value="2">
+        </div>
+        <div class="form-group">
+          <label for="setting-lots">حجم الصفقة الافتراضي (lots) — يُمكن تركه فارغاً للحساب التلقائي</label>
+          <input type="number" id="setting-lots" placeholder="تلقائي" min="0.01" step="0.01">
+        </div>
+        <div class="settings-actions">
+          <button id="btn-save-settings" class="btn-primary">حفظ</button>
+          <button id="btn-clear-settings" class="btn-secondary">مسح</button>
+        </div>
+      </section>
+
+      <!-- Error / status messages -->
+      <div id="message-area" class="message-area hidden"></div>
+    </main>
+
+    <footer class="app-footer">
+      <p>Probabilistic assessment, not a profit guarantee. Final decision and risk are yours.</p>
+      <p class="footer-version">Gold Scalper v1.0</p>
+    </footer>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/indicators.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/decision.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
