@@ -424,3 +424,24 @@ body {
     border-right: 1px solid var(--border-color);
   }
 }
+
+/* ===== Market closed & lot warning ===== */
+
+.decision-banner.closed {
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+}
+
+.lot-warning {
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: var(--warning-bg);
+  color: var(--warning);
+  border: 1px solid var(--warning);
+  border-radius: var(--radius-sm);
+  font-size: 0.8rem;
+}
+
+.danger-text { color: var(--danger); }
+.success-text { color: var(--success); }

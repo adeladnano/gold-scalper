@@ -110,9 +110,9 @@
   // ---- Timeframes table ----
   function renderTimeframes(result) {
     const rows = [
-      { el: els.tfM15, data: result.timeframes.m15, label: 'م15' },
-      { el: els.tfM5, data: result.timeframes.m5, label: 'م5' },
-      { el: els.tfM1, data: result.timeframes.m1, label: 'م1' }
+      { el: els.tfM15, data: result.timeframes.m15 },
+      { el: els.tfM5, data: result.timeframes.m5 },
+      { el: els.tfM1, data: result.timeframes.m1 }
     ];
     rows.forEach(({ el, data }) => {
       el.querySelector('.tf-close').textContent = fmtPrice(data.close);
@@ -126,14 +126,27 @@
 
   // ---- Decision card ----
   function renderDecision(result) {
+    if (result.marketClosed) {
+      const reasons = {
+        stale_candle: 'آخر شمعة أقدم من 15 دقيقة — لا توجد بيانات حديثة',
+        saturday_uk: 'السبت بتوقيت UK — السوق مغلق',
+        sunday_before_23_uk: 'الأحد قبل 23:00 بتوقيت UK — السوق مغلق',
+        invalid_candle_time: 'تعذر قراءة وقت آخر شمعة'
+      };
+      const reason = reasons[result.marketCloseReason] || 'السوق مغلق';
+      els.decisionContent.innerHTML = `
+        <div class="decision-banner closed">
+          MARKET CLOSED
+          <small>${reason} — لا إشارات تداول</small>
+        </div>
+        ${decisionRows(result, true)}
+      `;
+      return;
+    }
+
     const d = result.decision;
     const bannerClass = d === 'buy' ? 'buy' : d === 'sell' ? 'sell' : 'wait';
     const bannerText = d === 'buy' ? 'شراء BUY' : d === 'sell' ? 'بيع SELL' : 'انتظار WAIT';
-
-    const trendText = trendLabel(result.trend);
-    const trendCls = result.trend === 'bullish' ? 'bullish' : result.trend === 'bearish' ? 'bearish' : 'neutral';
-    const signalText = result.signal === 'buy' ? 'شراء' : result.signal === 'sell' ? 'بيع' : 'محايد';
-    const signalCls = result.signal === 'buy' ? 'bullish' : result.signal === 'sell' ? 'bearish' : 'neutral';
 
     let html = `
       <div class="decision-banner ${bannerClass}">
@@ -141,22 +154,35 @@
         <small>${result.decisionReason}</small>
       </div>
     `;
+    html += decisionRows(result, false);
+    if (result.lotWarning) {
+      html += `<div class="lot-warning">⚠ ${result.lotWarning}</div>`;
+    }
+    els.decisionContent.innerHTML = html;
+  }
 
-    const rows = [];
-    rows.push(['الاتجاه العام', `<span class="decision-value ${trendCls}">${trendText}</span>`]);
-    rows.push(['الدعم', `<span class="decision-value">${fmtPrice(result.support)}</span>`]);
-    rows.push(['المقاومة', `<span class="decision-value">${fmtPrice(result.resistance)}</span>`]);
-    rows.push(['إشارة المؤشرات', `<span class="decision-value ${signalCls}">${signalText}</span>`]);
-    rows.push(['القرار', `<span class="decision-value ${trendCls}">${decisionLabel(d)}</span>`]);
+  function decisionRows(result, closed) {
+    const d = result.decision;
+    const trendText = trendLabel(result.trend);
+    const trendCls = result.trend === 'bullish' ? 'bullish' : result.trend === 'bearish' ? 'bearish' : 'neutral';
+    const signalText = result.signal === 'buy' ? 'شراء' : result.signal === 'sell' ? 'بيع' : 'محايد';
+    const signalCls = result.signal === 'buy' ? 'bullish' : result.signal === 'sell' ? 'bearish' : 'neutral';
 
-    if (d !== 'wait' && result.levels) {
+    const rows = [
+      ['الاتجاه العام', `<span class="decision-value ${trendCls}">${trendText}</span>`],
+      ['الدعم', `<span class="decision-value">${fmtPrice(result.support)}</span>`],
+      ['المقاومة', `<span class="decision-value">${fmtPrice(result.resistance)}</span>`],
+      ['إشارة المؤشرات', `<span class="decision-value ${closed ? 'neutral' : signalCls}">${closed ? '—' : signalText}</span>`],
+      ['القرار', `<span class="decision-value ${closed ? 'neutral' : trendCls}">${closed ? 'MARKET CLOSED' : decisionLabel(d)}</span>`]
+    ];
+
+    if (!closed && d !== 'wait' && result.levels) {
       const lv = result.levels;
       rows.push(['نقطة الدخول', `<span class="decision-value">${fmtPrice(lv.entry)}</span>`]);
-      rows.push(['وقف الخسارة', `<span class="decision-value" style="color:var(--danger)">${fmtPrice(lv.stopLoss)}</span>`]);
-      rows.push(['الهدف الأول TP1', `<span class="decision-value" style="color:var(--success)">${fmtPrice(lv.tp1)}</span>`]);
-      rows.push(['الهدف الثاني TP2', `<span class="decision-value" style="color:var(--success)">${fmtPrice(lv.tp2)}</span>`]);
-      const lotsText = result.lotSize !== null ? result.lotSize.toFixed(2) + ' lot' : '---';
-      rows.push(['حجم الصفقة', `<span class="decision-value">${lotsText}</span>`]);
+      rows.push(['وقف الخسارة', `<span class="decision-value danger-text">${fmtPrice(lv.stopLoss)}</span>`]);
+      rows.push(['الهدف الأول TP1 (1.5R)', `<span class="decision-value success-text">${fmtPrice(lv.tp1)}</span>`]);
+      rows.push(['الهدف الثاني TP2 (2.5R)', `<span class="decision-value success-text">${fmtPrice(lv.tp2)}</span>`]);
+      rows.push(['حجم الصفقة', `<span class="decision-value">${result.lotSize !== null ? result.lotSize.toFixed(2) + ' lot' : '---'}</span>`]);
     } else {
       rows.push(['نقطة الدخول', '<span class="decision-value">---</span>']);
       rows.push(['وقف الخسارة', '<span class="decision-value">---</span>']);
@@ -165,22 +191,29 @@
       rows.push(['حجم الصفقة', '<span class="decision-value">---</span>']);
     }
 
-    html += rows.map(([label, value]) => `
+    return rows.map(([label, value]) => `
       <div class="decision-row">
         <span class="decision-label">${label}</span>
         <span>${value}</span>
       </div>
     `).join('');
-
-    els.decisionContent.innerHTML = html;
   }
 
   // ---- Ticker ----
   function renderTicker(result) {
     els.tickerPrice.textContent = fmtPrice(result.price);
-    const prev = result.timeframes.m15.close;
-    // compute change vs previous M15 close if available
-    els.tickerTime.textContent = result.time ? new Date(result.time + 'Z').toLocaleTimeString('ar') : '--:--:--';
+    if (result.prevClose) {
+      const diff = result.price - result.prevClose;
+      const pct = (diff / result.prevClose) * 100;
+      els.tickerChange.textContent = `${fmtSigned(diff)} (${fmtSigned(pct)}%)`;
+      els.tickerChange.className = `ticker-change ${diff >= 0 ? 'positive' : 'negative'}`;
+    } else {
+      els.tickerChange.textContent = '--';
+      els.tickerChange.className = 'ticker-change';
+    }
+    els.tickerTime.textContent = result.marketClosed
+      ? 'MARKET CLOSED — السوق مغلق'
+      : `آخر شمعة M15: ${result.time || '--'}`;
   }
 
   // ---- Main refresh ----
@@ -212,7 +245,11 @@
       renderTimeframes(result);
       renderDecision(result);
       setConnection('online');
-      showMessage('تم التحديث بنجاح ✓', 'success', 2000);
+      if (result.marketClosed) {
+        showMessage('MARKET CLOSED — السوق مغلق', 'warning', 0);
+      } else {
+        showMessage('تم التحديث بنجاح ✓', 'success', 2000);
+      }
     } catch (err) {
       console.error(err);
       setConnection('error');
