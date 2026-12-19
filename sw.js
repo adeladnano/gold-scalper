@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gold-scalper-v2';
+const CACHE_NAME = 'gold-scalper-v3';
 const ASSETS = [
   './',
   './index.html',

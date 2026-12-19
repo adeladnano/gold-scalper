@@ -80,21 +80,12 @@ const Decision = (() => {
     return { current, bias, macdData, rsiData, atrData, candles };
   }
 
-  /* Overall trend: M15 has priority, then M5, M1 for confirmation */
+  /* Overall trend: strict M15 priority — the overall trend equals the M15 bias.
+   * If M15 is neutral, the overall trend is neutral (→ WAIT), even when
+   * M5 and M1 are bullish/bearish. M5 is still used for signal confirmation. */
   function overallTrend(tfM15, tfM5, tfM1) {
     if (!tfM15) return 'neutral';
-    const b15 = tfM15.bias;
-    const b5 = tfM5 ? tfM5.bias : 'neutral';
-    const b1 = tfM1 ? tfM1.bias : 'neutral';
-
-    if (b15 === 'bullish' && (b5 === 'bullish' || b5 === 'neutral')) return 'bullish';
-    if (b15 === 'bearish' && (b5 === 'bearish' || b5 === 'neutral')) return 'bearish';
-    // M15 and M5 conflict — M15 wins
-    if (b15 === 'bullish' && b5 === 'bearish') return 'bullish';
-    if (b15 === 'bearish' && b5 === 'bullish') return 'bearish';
-    if (b15 === 'neutral' && b5 === 'bullish' && b1 !== 'bearish') return 'bullish';
-    if (b15 === 'neutral' && b5 === 'bearish' && b1 !== 'bullish') return 'bearish';
-    return 'neutral';
+    return tfM15.bias;
   }
 
   /* Indicator signal from M15 (primary) with M5 confirmation.

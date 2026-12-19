@@ -87,8 +87,8 @@ const Indicators = (() => {
     return result;
   }
 
-  /* Find recent swing highs/lows for support/resistance */
-  function findSwings(candles, lookback = 20, pivot = 2) {
+  /* Pivot swing highs/lows across ALL candles (no truncation). */
+  function findSwings(candles, pivot = 2) {
     const highs = candles.map(c => c.high);
     const lows = candles.map(c => c.low);
     const swingHighs = [];
@@ -102,26 +102,51 @@ const Indicators = (() => {
       if (isHigh) swingHighs.push({ price: highs[i], index: i });
       if (isLow) swingLows.push({ price: lows[i], index: i });
     }
-    return { swingHighs: swingHighs.slice(-5), swingLows: swingLows.slice(-5) };
+    return { swingHighs, swingLows };
   }
 
-  /* Determine support & resistance levels around current price */
-  function supportResistance(candles, currentPrice) {
-    const { swingHighs, swingLows } = findSwings(candles);
-    const resistances = swingHighs
-      .filter(s => s.price > currentPrice)
-      .map(s => s.price)
-      .sort((a, b) => a - b);
-    const supports = swingLows
-      .filter(s => s.price < currentPrice)
-      .map(s => s.price)
-      .sort((a, b) => b - a);
-    return {
-      resistance: resistances.length ? resistances[0] : null,
-      support: supports.length ? supports[0] : null,
-      allResistances: resistances,
-      allSupports: supports
-    };
+  /* Support & resistance reflecting the real range of the given candles.
+   * Resistance = highest swing high above price; support = lowest swing low
+   * below price. If fewer than 2 swings of a type are found, fall back to
+   * the highest high / lowest low of the candles. An extreme from the most
+   * recent `pivot` candles is unconfirmed current price action (a breakout
+   * at the range edge), so it is not treated as a level in the way. */
+  function supportResistance(candles, currentPrice, pivot = 2) {
+    const { swingHighs, swingLows } = findSwings(candles, pivot);
+    const n = candles.length;
+    let hiIdx = 0;
+    let loIdx = 0;
+    for (let i = 1; i < n; i++) {
+      if (candles[i].high > candles[hiIdx].high) hiIdx = i;
+      if (candles[i].low < candles[loIdx].low) loIdx = i;
+    }
+    const highestHigh = candles[hiIdx].high;
+    const lowestLow = candles[loIdx].low;
+    const highEstablished = hiIdx < n - pivot;
+    const lowEstablished = loIdx < n - pivot;
+
+    let resistance = null;
+    let support = null;
+
+    if (swingHighs.length >= 2) {
+      const above = swingHighs.filter(s => s.price > currentPrice);
+      resistance = above.length
+        ? Math.max(...above.map(s => s.price))
+        : (highEstablished && highestHigh > currentPrice ? highestHigh : null);
+    } else {
+      resistance = highEstablished && highestHigh > currentPrice ? highestHigh : null;
+    }
+
+    if (swingLows.length >= 2) {
+      const below = swingLows.filter(s => s.price < currentPrice);
+      support = below.length
+        ? Math.min(...below.map(s => s.price))
+        : (lowEstablished && lowestLow < currentPrice ? lowestLow : null);
+    } else {
+      support = lowEstablished && lowestLow < currentPrice ? lowestLow : null;
+    }
+
+    return { resistance, support };
   }
 
   return { ema, sma, macd, rsi, atr, findSwings, supportResistance };
